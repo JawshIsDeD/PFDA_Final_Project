@@ -42,13 +42,17 @@ class Tetrimino:
                     pygame.draw.rect(screen, self.color, ((self.x + col_idx) * Cell_size, (self.y + row_idx) * Cell_size, Cell_size, Cell_size))
                     pygame.draw.rect(screen, Background, ((self.x + col_idx) * Cell_size, (self.y + row_idx) * Cell_size, Cell_size, Cell_size), 1)
 
-def draw_grid():
+def create_grid():
+    return [[0 for _ in range(Columns)] for _ in range(Rows)]
+
+def draw_grid(grid):
     for y in range(Rows):
         for x in range(Columns):
-            pygame.draw.rect(screen, grid_color, (x * Cell_size, y * Cell_size, Cell_size, Cell_size))
+            color = grid[y][x] if grid[y][x] else grid_color
+            pygame.draw.rect(screen, color, (x * Cell_size, y * Cell_size, Cell_size, Cell_size))
             pygame.draw.rect(screen, Background, (x * Cell_size, y * Cell_size, Cell_size, Cell_size), 1)
 
-def check_collision(tetromino):
+def check_collision(tetromino, grid):
     for row_idx, row in enumerate(tetromino.shape):
         for col_idx, val in enumerate(row):
             if val:
@@ -56,28 +60,51 @@ def check_collision(tetromino):
                 new_y = tetromino.y + row_idx
                 if new_x < 0 or new_x >= Columns or new_y < 0 or new_y >= Rows:
                     return True
+                if new_y >= 0 and grid[new_y][new_x]:
+                    return True
     return False
+
+def lock_tetris_piece(tetrimino, grid):
+    for row_idx, row in enumerate(tetrimino.shape):
+        for col_idx, val in enumerate(row):
+            if val:
+                new_x = tetrimino.x + col_idx
+                new_y = tetrimino.y + row_idx
+                if 0 <= new_y < Rows and 0 <= new_x < Columns:
+                    grid[new_y][new_x] = tetrimino.color
 
 running = True
 current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
+grid = create_grid()
+fall_speed = 500 # in millisecs
+last_fall = pygame.time.get_ticks()
 
 while running:
+    current_time = pygame.time.get_ticks()
+    if current_time - last_fall > fall_speed:
+        current.y += 1
+        if check_collision(current, grid):
+            current.y -= 1
+            lock_tetris_piece(current, grid)
+            current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
+        last_fall = current_time
+
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_LEFT:
                 current.x -= 1
-                if check_collision(current): current.x += 1
+                if check_collision(current, grid): current.x += 1
             elif event.key == pygame.K_RIGHT:
                 current.x += 1
-                if check_collision(current): current.x -= 1
+                if check_collision(current, grid): current.x -= 1
             elif event.key == pygame.K_DOWN:
                 current.y += 1
-                if check_collision(current): current.y -= 1
+                if check_collision(current, grid): current.y -= 1
 
     screen.fill(Background)
-    draw_grid()
+    draw_grid(grid)
     current.draw()
     pygame.display.update()
     clock.tick(FPS)
