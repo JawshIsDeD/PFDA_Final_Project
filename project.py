@@ -52,6 +52,9 @@ def draw_grid(grid):
             pygame.draw.rect(screen, color, (x * Cell_size, y * Cell_size, Cell_size, Cell_size))
             pygame.draw.rect(screen, Background, (x * Cell_size, y * Cell_size, Cell_size, Cell_size), 1)
 
+def rotate(shape):
+    return[list(row) for row in zip(*shape[::-1])]
+
 def check_collision(tetromino, grid):
     for row_idx, row in enumerate(tetromino.shape):
         for col_idx, val in enumerate(row):
@@ -73,6 +76,13 @@ def lock_tetris_piece(tetrimino, grid):
                 if 0 <= new_y < Rows and 0 <= new_x < Columns:
                     grid[new_y][new_x] = tetrimino.color
 
+def clear_line(grid):
+    new_grid = [row for row in grid if any(cell == 0 for cell in row)]
+    clear_s = Rows - len(new_grid)
+    for _ in range(clear_s):
+        new_grid.insert(0, [0 for _ in range(Columns)])
+    return new_grid, clear_s
+
 running = True
 current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
 grid = create_grid()
@@ -86,6 +96,7 @@ while running:
         if check_collision(current, grid):
             current.y -= 1
             lock_tetris_piece(current, grid)
+            grid, lines = clear_line(grid)
             current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
         last_fall = current_time
 
@@ -102,6 +113,11 @@ while running:
             elif event.key == pygame.K_DOWN:
                 current.y += 1
                 if check_collision(current, grid): current.y -= 1
+            elif event.key == pygame.K_UP:
+                rotated_piece = rotate(current.shape)
+                temp = Tetrimino(current.x, current.y, rotated_piece, current.color)
+                if not check_collision(temp, grid):
+                    current.shape = rotated_piece
 
     screen.fill(Background)
     draw_grid(grid)
