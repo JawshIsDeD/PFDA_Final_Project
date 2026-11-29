@@ -15,8 +15,13 @@ pygame.display.set_caption("Tetris")
 clock = pygame.time.Clock()
 FPS = 60
 
-Background = (50, 50, 50) #black
-grid_color = (0, 0, 0) #grey
+min_fallspeed = 100
+max_fallspeed = 500
+speed_creep = 35
+
+Background = (50, 50, 50) # <- black
+grid_color = (0, 0, 0) # <- grey
+text = (255, 255, 255) # <- White
 colors = [(0, 255, 255), (0, 0, 255), (255, 165, 0), (255, 255, 0), (0, 255, 0), (128, 0, 128), (255, 0, 0)]
 shapes = [
     [[1,1,1,1]],
@@ -83,11 +88,18 @@ def clear_line(grid):
         new_grid.insert(0, [0 for _ in range(Columns)])
     return new_grid, clear_s
 
+def tallied_score(lines):
+    return [0, 100, 300, 500, 800][lines] if 0 <= lines <= 4 else 0
+
 running = True
 current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
 grid = create_grid()
 fall_speed = 500 # in millisecs
 last_fall = pygame.time.get_ticks()
+score = 0
+cleared_total = 0
+level = 1
+font = pygame.font.Font(None, 28)
 
 while running:
     current_time = pygame.time.get_ticks()
@@ -97,6 +109,11 @@ while running:
             current.y -= 1
             lock_tetris_piece(current, grid)
             grid, lines = clear_line(grid)
+            if lines > 0:
+                score += tallied_score(lines)
+                cleared_total += lines
+                level = cleared_total // 10 + 1
+                fall_speed = max(min_fallspeed, max_fallspeed - (level - 1)* speed_creep)
             current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
         last_fall = current_time
 
@@ -122,6 +139,10 @@ while running:
     screen.fill(Background)
     draw_grid(grid)
     current.draw()
+
+    hud = font.render(f"Score: {score} Level: {level} Lines: {cleared_total}", True, text)
+    screen.blit(hud, (8, 6))
+
     pygame.display.update()
     clock.tick(FPS)
 
