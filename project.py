@@ -22,6 +22,7 @@ speed_creep = 35
 Background = (50, 50, 50) # <- black
 grid_color = (0, 0, 0) # <- grey
 text = (255, 255, 255) # <- White
+OP_Back = (0, 0, 0, 160)
 colors = [(0, 255, 255), (0, 0, 255), (255, 165, 0), (255, 255, 0), (0, 255, 0), (128, 0, 128), (255, 0, 0)]
 shapes = [
     [[1,1,1,1]],
@@ -91,7 +92,23 @@ def clear_line(grid):
 def tallied_score(lines):
     return [0, 100, 300, 500, 800][lines] if 0 <= lines <= 4 else 0
 
-running = True
+def new_piece():
+    shape = random.choice(shapes)
+    color = colors[shapes.index(shape)] if len(colors) == len(shapes) else random.choice(colors)
+    return Tetrimino(3, 0, shape, color)
+
+def restart():
+    return{
+        'grid': create_grid(),
+        'current': new_piece(),
+        'fall_speed': 500,
+        'last_fall': pygame.time.get_ticks(),
+        'score': 0,
+        'cleared_total': 0,
+        'level': 1,
+        'game_over': False
+    }
+
 current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
 grid = create_grid()
 fall_speed = 500 # in millisecs
@@ -99,49 +116,75 @@ last_fall = pygame.time.get_ticks()
 score = 0
 cleared_total = 0
 level = 1
+
 font = pygame.font.Font(None, 28)
+large_font = pygame.font.Font(None, 56)
 
+state = restart()
+
+running = True
 while running:
-    current_time = pygame.time.get_ticks()
-    if current_time - last_fall > fall_speed:
-        current.y += 1
-        if check_collision(current, grid):
-            current.y -= 1
-            lock_tetris_piece(current, grid)
-            grid, lines = clear_line(grid)
-            if lines > 0:
-                score += tallied_score(lines)
-                cleared_total += lines
-                level = cleared_total // 10 + 1
-                fall_speed = max(min_fallspeed, max_fallspeed - (level - 1)* speed_creep)
-            current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
-        last_fall = current_time
-
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
         elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_LEFT:
-                current.x -= 1
-                if check_collision(current, grid): current.x += 1
-            elif event.key == pygame.K_RIGHT:
-                current.x += 1
-                if check_collision(current, grid): current.x -= 1
-            elif event.key == pygame.K_DOWN:
-                current.y += 1
-                if check_collision(current, grid): current.y -= 1
-            elif event.key == pygame.K_UP:
-                rotated_piece = rotate(current.shape)
-                temp = Tetrimino(current.x, current.y, rotated_piece, current.color)
-                if not check_collision(temp, grid):
-                    current.shape = rotated_piece
+            if state['game_over']:
+                if event.key == pygame.K_r:
+                    state = restart()
+                elif event.key == pygame.K_ESCAPE:
+                    running = False
+            else:
+                if event.key == pygame.K_LEFT:
+                    state['current'].x -= 1
+                    if check_collision(state['current'], state['grid']): state['current'].x += 1
+                elif event.key == pygame.K_RIGHT:
+                    state['current'].x += 1
+                    if check_collision(state['current'], state['grid']): state['current'].x -= 1
+                elif event.key == pygame.K_DOWN:
+                    state['current'].y += 1
+                    if check_collision(state['current'], state['grid']): state['current'].y -= 1
+                elif event.key == pygame.K_UP:
+                    rotated_piece = rotate(state['current'].shape)
+                    temp = Tetrimino(state['current'].x, state['current'].y, rotated_piece, state['current'].color)
+                    if not check_collision(temp, state['grid']):
+                        state['current'].shape = rotated_piece
+
+    if not state['game_over']:
+        current_time = pygame.time.get_ticks()
+        if current_time - state['last_fall'] > state['fall_speed']:
+            state['current'].y += 1
+            if check_collision(state['current'], state['grid']):
+                state['current'].y -= 1
+                lock_tetris_piece(state['current'], state['grid'])
+                state['grid'], lines = clear_line(state['grid'])
+                if lines > 0:
+                    state ['score'] += tallied_score(lines)
+                    state['cleared_total'] += lines
+                    state['level'] = state['cleared_total'] // 10 + 1
+                    state['fall_speed'] = max(min_fallspeed, max_fallspeed - (state['level'] - 1)* speed_creep)
+                state['current'] = new_piece()
+                if check_collision(state['current'], state['grid']):
+                    state['game_over'] = True
+            state['last_fall'] = current_time
 
     screen.fill(Background)
-    draw_grid(grid)
-    current.draw()
+    draw_grid(state['grid'])
+    if not state['game_over']:
+        state['current'].draw()
 
-    hud = font.render(f"Score: {score} Level: {level} Lines: {cleared_total}", True, text)
+    hud = font.render(f"Score: {state['score']} Level: {state['level']} Lines: {state['cleared_total']}", True, text)
     screen.blit(hud, (8, 6))
+
+    if state['game_over']:
+        overlay = pygame.Surface((SCREEN_Length, SCREEN_Width), pygame.SRCALPHA)
+        overlay.fill(OP_Back)
+        screen.blit(overlay, (0,0))
+        title = large_font.render("GAME OVER", True, text)
+        tip = font.render("Press R to restart or ESC to Quit", True, text)
+        score_txt = font.render(f"Final Score: {state['score']}", True, text)
+        screen.blit(title, (SCREEN_Length // 2 - title.get_width() // 2, SCREEN_Width // 2 - 80))
+        screen.blit(score_txt, (SCREEN_Length // 2 - score_txt.get_width() // 2, SCREEN_Width // 2 - 20))
+        screen.blit(tip, (SCREEN_Length // 2 - tip.get_width() // 2, SCREEN_Width // 2 + 20))
 
     pygame.display.update()
     clock.tick(FPS)
