@@ -21,10 +21,10 @@ min_fallspeed = 100
 max_fallspeed = 500
 speed_creep = 35
 
-Background = (50, 50, 50) # <- black
-grid_color = (0, 0, 0) # <- grey
+Background = (0, 0, 0) # <- grey
+grid_color = (50, 50, 50) # <- black
 text = (255, 255, 255) # <- White
-OP_Back = (0, 0, 0, 160)
+OP_Back = (50, 50, 50, 160)
 colors = [(0, 255, 255), (0, 0, 255), (255, 165, 0), (255, 255, 0), (0, 255, 0), (128, 0, 128), (255, 0, 0)]
 shapes = [
     [[1,1,1,1]],
@@ -109,8 +109,9 @@ def restart():
         'score': 0,
         'cleared_total': 0,
         'level': 1,
-        'game_over': False
+        'game_over': False,
     }
+
 
 current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
 grid = create_grid()
@@ -127,15 +128,21 @@ state = restart()
 
 running = True
 while running:
-    for event in pygame.event.get():
+
+    events = pygame.event.get()
+
+    for event in events:
+
         if event.type == pygame.QUIT:
             running = False
+        
         elif event.type == pygame.KEYDOWN:
             if state['game_over']:
                 if event.key == pygame.K_r:
                     state = restart()
                 elif event.key == pygame.K_ESCAPE:
                     running = False
+
             else:
                 if event.key == pygame.K_LEFT:
                     state['current'].x -= 1
@@ -194,7 +201,7 @@ while running:
                 pygame.draw.rect(screen, Background, (SCREEN_Length + 20 + col_idx*20, 50 + row_idx*20, 20, 20), 1)
 
     if state['game_over']:
-        overlay = pygame.Surface((SCREEN_Length, SCREEN_Width), pygame.SRCALPHA)
+        overlay = pygame.Surface((entire_length, SCREEN_Width), pygame.SRCALPHA)
         overlay.fill(OP_Back)
         screen.blit(overlay, (0,0))
         title = large_font.render("GAME OVER", True, text)
