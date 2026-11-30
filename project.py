@@ -8,8 +8,10 @@ Rows = 20
 Columns = 10
 SCREEN_Width = Cell_size * Rows
 SCREEN_Length = Cell_size * Columns
+panel_length = 150
+entire_length = SCREEN_Length + panel_length
 
-screen = pygame.display.set_mode((SCREEN_Length, SCREEN_Width))
+screen = pygame.display.set_mode((entire_length, SCREEN_Width))
 pygame.display.set_caption("Tetris")
 
 clock = pygame.time.Clock()
@@ -101,6 +103,7 @@ def restart():
     return{
         'grid': create_grid(),
         'current': new_piece(),
+        'next': new_piece(),
         'fall_speed': 500,
         'last_fall': pygame.time.get_ticks(),
         'score': 0,
@@ -162,7 +165,8 @@ while running:
                     state['cleared_total'] += lines
                     state['level'] = state['cleared_total'] // 10 + 1
                     state['fall_speed'] = max(min_fallspeed, max_fallspeed - (state['level'] - 1)* speed_creep)
-                state['current'] = new_piece()
+                state['current'] = state['next']
+                state['next'] = new_piece()
                 if check_collision(state['current'], state['grid']):
                     state['game_over'] = True
             state['last_fall'] = current_time
@@ -172,8 +176,22 @@ while running:
     if not state['game_over']:
         state['current'].draw()
 
-    hud = font.render(f"Score: {state['score']} Level: {state['level']} Lines: {state['cleared_total']}", True, text)
-    screen.blit(hud, (8, 6))
+    score_hud = font.render(f"SCORE: {state['score']}", True, text)
+    screen.blit(score_hud, (320, 150))
+
+    level_hud = font.render(f"LEVEL: {state['level']}", True, text)
+    screen.blit(level_hud, (320, 200))
+
+    line_hud = font.render(f"LINES: {state['cleared_total']}", True, text)
+    screen.blit(line_hud, (320, 175))
+
+    next_piece = font.render("NEXT: ", True, text)
+    screen.blit(next_piece, (SCREEN_Length + 20, 20))
+    for row_idx, row in enumerate(state['next'].shape):
+        for col_idx, val in enumerate(row):
+            if val:
+                pygame.draw.rect(screen, state['next'].color, (SCREEN_Length + 20 + col_idx*20, 50 + row_idx*20, 20, 20))
+                pygame.draw.rect(screen, Background, (SCREEN_Length + 20 + col_idx*20, 50 + row_idx*20, 20, 20), 1)
 
     if state['game_over']:
         overlay = pygame.Surface((SCREEN_Length, SCREEN_Width), pygame.SRCALPHA)
