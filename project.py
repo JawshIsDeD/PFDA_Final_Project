@@ -121,6 +121,8 @@ score = 0
 cleared_total = 0
 level = 1
 
+paused = False
+
 font = pygame.font.Font(None, 28)
 large_font = pygame.font.Font(None, 56)
 
@@ -129,21 +131,24 @@ state = restart()
 running = True
 while running:
 
-    events = pygame.event.get()
-
-    for event in events:
-
+    for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        
+
         elif event.type == pygame.KEYDOWN:
-            if state['game_over']:
+
+            if event.key == pygame.K_SPACE:
+                if not state['game_over']:
+                    paused = not paused
+
+            elif state['game_over']:
                 if event.key == pygame.K_r:
                     state = restart()
                 elif event.key == pygame.K_ESCAPE:
                     running = False
+                    
 
-            else:
+            elif not paused:
                 if event.key == pygame.K_LEFT:
                     state['current'].x -= 1
                     if check_collision(state['current'], state['grid']): state['current'].x += 1
@@ -159,7 +164,7 @@ while running:
                     if not check_collision(temp, state['grid']):
                         state['current'].shape = rotated_piece
 
-    if not state['game_over']:
+    if not state['game_over'] and not paused:
         current_time = pygame.time.get_ticks()
         if current_time - state['last_fall'] > state['fall_speed']:
             state['current'].y += 1
@@ -210,6 +215,16 @@ while running:
         screen.blit(title, (SCREEN_Length // 2 - title.get_width() // 2, SCREEN_Width // 2 - 80))
         screen.blit(score_txt, (SCREEN_Length // 2 - score_txt.get_width() // 2, SCREEN_Width // 2 - 20))
         screen.blit(tip, (SCREEN_Length // 2 - tip.get_width() // 2, SCREEN_Width // 2 + 20))
+
+    if paused:
+        overlay = pygame.Surface((entire_length, SCREEN_Width), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 180))
+        screen.blit(overlay, (0, 0))
+
+        title = large_font.render("PAUSED", True, text)
+        tip = font.render("Press SPACE to Resume", True, text)
+        screen.blit(title, (entire_length // 2 - title.get_width() // 2, SCREEN_Width // 2 - 40 ))
+        screen.blit(tip, (entire_length // 2 - tip.get_width() // 2, SCREEN_Width // 2 + 20))
 
     pygame.display.update()
     clock.tick(FPS)
