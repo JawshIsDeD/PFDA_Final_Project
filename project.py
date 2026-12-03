@@ -1,5 +1,7 @@
 import pygame
 import random
+import json
+import os
 
 pygame.init()
 
@@ -26,7 +28,7 @@ Background = (0, 0, 0) # <- grey
 grid_color = (50, 50, 50) # <- black
 text = (255, 255, 255) # <- White
 OP_Back = (50, 50, 50, 160)
-colors = [(0, 255, 255), (0, 0, 255), (255, 165, 0), (255, 255, 0), (0, 255, 0), (128, 0, 128), (255, 0, 0), (255, 165, 128)]
+colors = [(0, 255, 255), (0, 0, 255), (255, 165, 0), (255, 255, 0), (0, 255, 0), (128, 0, 128), (255, 0, 128)]
 shapes = [
     [[1,1,1,1]],
     [[1,0,0],[1,1,1]],
@@ -35,8 +37,28 @@ shapes = [
     [[0,1,1],[1,1,0]],
     [[0,1,0],[1,1,1]],
     [[1,1,0],[0,1,1]],
-    [[0,1,0],[1,1,1],[0,1,0]]
 ]
+
+HIGHSCORE_FILE = "highscores.json"
+
+def load_screen():
+    default = [{"name": "---", "score": 0} for _ in range(3)]
+    if os.path.exists(HIGHSCORE_FILE):
+        try:
+            with open(HIGHSCORE_FILE, "r") as f:
+                data = json.load(f)
+                if isinstance(data, list) and len(data) == 3 and all(isinstance(x, dict) and "score" in x for x in data):
+                    return sorted(data, key=lambda x: x["score"], reverse=True)[:3]
+        except (ValueError, json.JSONDecodeError, KeyError):
+            pass
+    return default
+
+def save_scores(name, new_score, allscores):
+    entry = {"name": name.upper() or "AAA", "score": new_score}
+    updated = sorted(allscores + [entry], key=lambda x: x["score"], reverse=True)[:3]
+    with open(HIGHSCORE_FILE, "w") as f:
+        json.dump(updated, f)
+    return updated
 
 class Tetrimino:
     def __init__(self, x, y, shape, color):
@@ -138,7 +160,6 @@ def new_piece():
 
 def spawn_lock(state):
     lock_tetris_piece(state['current'], state['grid'])
-
     state['score'] += 10
     state['grid'], lines = clear_line(state['grid'])
     
@@ -149,9 +170,14 @@ def spawn_lock(state):
         state['fall_speed'] = max(min_fallspeed, max_fallspeed - (state['level'] - 1) * speed_creep)
     state['current'] = state['next']
     state['next'] = new_piece()
-    state['lock_start'] = None  # Reset lock timer for the new piece
+    state['lock_start'] = None
+
     if check_collision(state['current'], state['grid']):
         state['game_over'] = True
+
+        if state['score'] > 0 and state['score'] > state['allscores'][-1]['score']:
+            state['new_score'] = True
+            state['initial_entries'] = True
 
 def restart():
     return{
@@ -164,6 +190,10 @@ def restart():
         'score': 0,
         'cleared_total': 0,
         'level': 1,
+        'allscores': load_screen(),
+        'new_score': False,
+        'initial_entries': False,
+        'initials': "", 
         'game_over': False,
     }
 
@@ -201,10 +231,19 @@ while running:
                     paused = not paused
 
             elif state['game_over']:
-                if event.key == pygame.K_r:
-                    state = restart()
-                elif event.key == pygame.K_ESCAPE:
+                if event.key == pygame.K_ESCAPE:
                     running = False
+                elif state['initial_entries']:
+                    if event.key == pygame.K_BACKSPACE:
+                        state['initials'] = state['initials'][:-1]
+                    elif event.key == pygame.K_RETURN and len(state['initials']) > 0:
+                        state['allscores'] = save_scores(state['initials'], state['score'], state['allscores'])
+                        state['initial_entries'] = False
+                    elif len(state['initials']) < 3 and event.unicode.isalpha():
+                        state['initials'] += event.unicode.upper()
+                else:
+                    if event.key == pygame.K_r:
+                        state = restart()
 
             elif paused:
                 if event.key == pygame.K_r:
@@ -283,12 +322,34 @@ while running:
         overlay = pygame.Surface((entire_length, SCREEN_Width), pygame.SRCALPHA)
         overlay.fill(OP_Back)
         screen.blit(overlay, (0,0))
+
+        center_x = entire_length // 2
+        
         title = large_font.render("GAME OVER", True, text)
         tip = font.render("Press R to restart or ESC to Quit", True, text)
         score_txt = font.render(f"Final Score: {state['score']}", True, text)
-        screen.blit(title, (SCREEN_Length // 2 - title.get_width() // 2, SCREEN_Width // 2 - 80))
-        screen.blit(score_txt, (SCREEN_Length // 2 - score_txt.get_width() // 2, SCREEN_Width // 2 - 20))
-        screen.blit(tip, (SCREEN_Length // 2 - tip.get_width() // 2, SCREEN_Width // 2 + 20))
+
+        screen.blit(title, (center_x - title.get_width() // 2, 110))
+        screen.blit(score_txt, (center_x - score_txt.get_width() // 2, 165))
+
+        if state['new_score']:
+            badge = font.render("NEW HIGH SCORE!", True, (255, 215, 0))
+            screen.blit(badge, (center_x - badge.get_width() // 2, 195))
+
+        if state['initial_entries']:
+            display_name = state['initials'].ljust(3, "_")
+            prompt = font.render(f"Enter Initials: {display_name}  [ENTER]", True, text)
+            screen.blit(prompt, (center_x - prompt.get_width() // 2, 230))
+        else:
+            tip = font.render("Press R to restart or ESC to Quit", True, text)
+            screen.blit(tip, (center_x - tip.get_width() // 2, 230))
+
+        lb_title = font.render("--- HIGH SCORES ---", True, (255, 215, 0))
+        screen.blit(lb_title, (center_x - lb_title.get_width() // 2, 290))
+
+        for idx, entry in enumerate(state['allscores']):
+            row_txt = font.render(f"{idx + 1}.  {entry['name']}   -   {entry['score']}", True, text)
+            screen.blit(row_txt, (center_x - row_txt.get_width() // 2, 325 + idx * 30))
 
     if paused:
         overlay = pygame.Surface((entire_length, SCREEN_Width), pygame.SRCALPHA)
