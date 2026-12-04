@@ -26,6 +26,15 @@ lock_delay = 600
 clear_animation_time = 250
 
 sfx_block_place = pygame.mixer.Sound('music_n_sounds/03_ROM_008E16_Voice_1.wav')
+sfx_lineclear = pygame.mixer.Sound('music_n_sounds/Group_Code_750A_123.wav')
+sfx_tetris = pygame.mixer.Sound('music_n_sounds/18_ROM_00913A_Voice_1.wav')
+sfx_level_up = pygame
+
+level_tracks = [
+    'music_n_sounds/lvl_1_tetotris.wav',
+    'music_n_sounds/lvl_2_tetotris.wav',
+    'music_n_sounds/lvl_3_tetotris.wav',
+]
 
 Background = (0, 0, 0) # <- black
 grid_color = (55, 55, 55) # <- grey
@@ -183,6 +192,10 @@ def spawn_lock(state):
     full_rows = get_full_rows(state['grid'])
 
     if full_rows:
+        if len(full_rows) == 4:
+            sfx_tetris.play()
+        else:
+            sfx_lineclear.play()
         state ['clearing_rows'] = full_rows
         state ['clear_timer'] =pygame.time.get_ticks()
     else:
@@ -211,7 +224,7 @@ def restart():
 
 current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
 grid = create_grid()
-fall_speed = 100 # in millisecs
+fall_speed = 100 
 last_fall = pygame.time.get_ticks()
 score = 0
 cleared_total = 0
@@ -370,7 +383,7 @@ while running:
 
         if state['initial_entries']:
             display_name = state['initials'].ljust(3, "_")
-            prompt = font.render(f"Enter Initials: {display_name}  [ENTER]", True, text)
+            prompt = font.render(f"Type your Initials: {display_name}  [ENTER]", True, text)
             screen.blit(prompt, (center_x - prompt.get_width() // 2, 230))
         else:
             tip = font.render("Press R to restart or ESC to Quit", True, text)
