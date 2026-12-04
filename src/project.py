@@ -30,11 +30,9 @@ sfx_lineclear = pygame.mixer.Sound('music_n_sounds/Group_Code_750A_123.wav')
 sfx_tetris = pygame.mixer.Sound('music_n_sounds/18_ROM_00913A_Voice_1.wav')
 sfx_level_up = pygame
 
-level_tracks = [
-    'music_n_sounds/lvl_1_tetotris.wav',
-    'music_n_sounds/lvl_2_tetotris.wav',
-    'music_n_sounds/lvl_3_tetotris.wav',
-]
+sfx_block_place.set_volume(.4)
+sfx_lineclear.set_volume(.4)
+sfx_tetris.set_volume(.4)
 
 Background = (0, 0, 0) # <- black
 grid_color = (55, 55, 55) # <- grey
@@ -51,7 +49,20 @@ shapes = [
     [[1,1,0],[0,1,1]],
 ]
 
+level_tracks = {
+    1: 'music_n_sounds/lvl_1_tetotris.wav',
+    3: 'music_n_sounds/lvl_2_tetotris.wav',
+    5: 'music_n_sounds/lvl_3_tetotris.wav',
+}
+
 HIGHSCORE_FILE = "highscores.json"
+
+def level_music(level):
+    if level in level_tracks:
+        music_track = level_tracks[level]
+        pygame.mixer.music.load(music_track)
+        pygame.mixer.music.set_volume(0.2)
+        pygame.mixer.music.play(-1)
 
 def load_screen():
     default = [{"name": "---", "score": 0} for _ in range(3)]
@@ -202,6 +213,7 @@ def spawn_lock(state):
         finish_spawn(state)
     
 def restart():
+    level_music(1)
     return{
         'grid': create_grid(),
         'current': new_piece(),
@@ -304,7 +316,13 @@ while running:
                 state['grid'], lines = clear_line(state['grid'])
                 state['score'] += tallied_score(lines)
                 state['cleared_total'] += lines
+
+                past_level = state['level']
+
                 state['level'] = state['cleared_total'] // 10 + 1
+                if state['level'] != past_level:
+                    level_music(state['level'])
+
                 state['fall_speed'] = max(min_fallspeed, max_fallspeed - (state['level'] - 1) * speed_creep)
                 state['clearing_rows'] = []
                 state['clear_timer'] = None
@@ -346,8 +364,11 @@ while running:
         ghost_preview(state['current'], state['grid'])
         state['current'].draw()
 
-    score_hud = font.render(f"SCORE: {state['score']}", True, text)
-    screen.blit(score_hud, (320, 150))
+    score_hud = font.render(f"SCORE:", True, text)
+    screen.blit(score_hud, (320, 130))
+
+    actual_score = font.render(f"{state['score']}", True, text)
+    screen.blit(actual_score, (320, 150))
 
     level_hud = font.render(f"LEVEL: {state['level']}", True, text)
     screen.blit(level_hud, (320, 200))
