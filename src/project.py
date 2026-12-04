@@ -200,7 +200,7 @@ def clear_line(grid):
         new_grid.insert(0, [0 for _ in range(Columns)])
     return new_grid, clear_s
 
-def tallied_score(lines):
+def tallied_score(lines, level=1, state=None):
     reg_points = [0, 100, 300, 500, 1200][lines] if 0 <= lines <= 4 else 0
     point_multiplier = reg_points * level
 
