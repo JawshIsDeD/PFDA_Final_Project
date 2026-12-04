@@ -19,16 +19,19 @@ pygame.display.set_caption("Tetris")
 clock = pygame.time.Clock()
 FPS = 60
 
-min_fallspeed = 100
+min_fallspeed = 600
 max_fallspeed = 400
-speed_creep = 35
-lock_delay = 500
+speed_creep = 5
+lock_delay = 600
+clear_animation_time = 250
 
-Background = (0, 0, 0) # <- grey
-grid_color = (50, 50, 50) # <- black
+sfx_block_place = pygame.mixer.Sound('music_n_sounds/03_ROM_008E16_Voice_1.wav')
+
+Background = (0, 0, 0) # <- black
+grid_color = (55, 55, 55) # <- grey
 text = (255, 255, 255) # <- White
 OP_Back = (50, 50, 50, 160)
-colors = [(0, 255, 255), (0, 0, 255), (255, 165, 0), (255, 255, 0), (0, 255, 0), (128, 0, 128), (255, 0, 128)]
+colors = [(0, 255, 255), (0, 137, 182), (255, 165, 0), (255, 255, 0), (0, 255, 0), (188, 64, 119), (255, 77, 6)]
 shapes = [
     [[1,1,1,1]],
     [[1,0,0],[1,1,1]],
@@ -158,35 +161,43 @@ def new_piece():
     color = colors[shapes.index(shape)] if len(colors) == len(shapes) else random.choice(colors)
     return Tetrimino(3, 0, shape, color)
 
-def spawn_lock(state):
-    lock_tetris_piece(state['current'], state['grid'])
-    state['score'] += 10
-    state['grid'], lines = clear_line(state['grid'])
-    
-    if lines > 0:
-        state['score'] += tallied_score(lines)
-        state['cleared_total'] += lines
-        state['level'] = state['cleared_total'] // 10 + 1
-        state['fall_speed'] = max(min_fallspeed, max_fallspeed - (state['level'] - 1) * speed_creep)
+def get_full_rows(grid):
+    return [y for y, row in enumerate(grid) if all(cell != 0 for cell in row)]
+
+def finish_spawn(state):
     state['current'] = state['next']
     state['next'] = new_piece()
     state['lock_start'] = None
 
     if check_collision(state['current'], state['grid']):
         state['game_over'] = True
-
         if state['score'] > 0 and state['score'] > state['allscores'][-1]['score']:
             state['new_score'] = True
             state['initial_entries'] = True
 
+def spawn_lock(state):
+    lock_tetris_piece(state['current'], state['grid'])
+    sfx_block_place.play()
+    state['score'] += 10
+
+    full_rows = get_full_rows(state['grid'])
+
+    if full_rows:
+        state ['clearing_rows'] = full_rows
+        state ['clear_timer'] =pygame.time.get_ticks()
+    else:
+        finish_spawn(state)
+    
 def restart():
     return{
         'grid': create_grid(),
         'current': new_piece(),
         'next': new_piece(),
-        'fall_speed': 500,
+        'fall_speed': 1000,
         'last_fall': pygame.time.get_ticks(),
         'lock_start': None,
+        'clearing_rows': [],
+        'clear_timer': None,
         'score': 0,
         'cleared_total': 0,
         'level': 1,
@@ -200,7 +211,7 @@ def restart():
 
 current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
 grid = create_grid()
-fall_speed = 500 # in millisecs
+fall_speed = 100 # in millisecs
 last_fall = pygame.time.get_ticks()
 score = 0
 cleared_total = 0
@@ -275,29 +286,50 @@ while running:
     if not state['game_over'] and not paused:
         current_time = pygame.time.get_ticks()
 
-        if current_time - state['last_fall'] > state['fall_speed']:
-            state['current'].y += 1
-            if check_collision(state['current'], state['grid']):
-                state['current'].y -= 1
-            state['last_fall'] = current_time
+        if state['clearing_rows']:
+            if current_time - state['clear_timer'] >= clear_animation_time:
+                state['grid'], lines = clear_line(state['grid'])
+                state['score'] += tallied_score(lines)
+                state['cleared_total'] += lines
+                state['level'] = state['cleared_total'] // 10 + 1
+                state['fall_speed'] = max(min_fallspeed, max_fallspeed - (state['level'] - 1) * speed_creep)
+                state['clearing_rows'] = []
+                state['clear_timer'] = None
+                finish_spawn(state)
 
-        state['current'].y += 1
-        on_ground = check_collision(state['current'], state['grid'])
-        state['current'].y -= 1
-
-        if on_ground:
-            if state['lock_start'] is None:
-                state['lock_start'] = current_time
-            elif current_time - state['lock_start'] >= lock_delay:
-                spawn_lock(state)
         else:
-            state['lock_start'] = None
+            if current_time - state['last_fall'] > state['fall_speed']:
+                state['current'].y += 1
+                if check_collision(state['current'], state['grid']):
+                    state['current'].y -= 1
+                state['last_fall'] = current_time
+
+            state['current'].y += 1
+            on_ground = check_collision(state['current'], state['grid'])
+            state['current'].y -= 1
+
+            if on_ground:
+                if state['lock_start'] is None:
+                    state['lock_start'] = current_time
+                elif current_time - state['lock_start'] >= lock_delay:
+                    spawn_lock(state)
+            else:
+                state['lock_start'] = None
 
 
     screen.fill(Background)
     draw_grid(state['grid'])
 
-    if not state['game_over']:
+    if state['clearing_rows']:
+        progress = (pygame.time.get_ticks() - state['clear_timer']) / clear_animation_time
+        tetris = len(state['clearing_rows']) == 4
+        color_flashes = (255, 215, 0) if tetris else (255, 255, 255)
+
+        if int(progress * 6) % 2 == 0:
+            for row_y in state['clearing_rows']:
+                pygame.draw.rect(screen, color_flashes, (0, row_y * Cell_size, SCREEN_Length, Cell_size))
+
+    elif not state['game_over']:
         ghost_preview(state['current'], state['grid'])
         state['current'].draw()
 
