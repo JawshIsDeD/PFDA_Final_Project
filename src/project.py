@@ -241,6 +241,14 @@ def finish_spawn(state):
             state['new_score'] = True
             state['initial_entries'] = True
 
+
+wow_font = pygame.font.SysFont("arial", 28, bold=True)
+pop_out = []
+
+def add_pops(label, color, y_offset=0):
+    pop_out.append([label, color, pygame.time.get_ticks(), y_offset])
+
+
 def spawn_lock(state):
     lock_tetris_piece(state['current'], state['grid'])
     sfx_block_place.play()
@@ -251,6 +259,7 @@ def spawn_lock(state):
     if full_rows:
         if len(full_rows) == 4:
             sfx_tetris.play()
+            add_pops("TETRIS!", (0,255,255), -25)
         else:
             sfx_lineclear.play()
         state ['clearing_rows'] = full_rows
@@ -260,6 +269,7 @@ def spawn_lock(state):
         finish_spawn(state)
     
 def restart():
+    pop_out.clear()
     level_music(1)
     return{
         'grid': create_grid(),
@@ -273,8 +283,6 @@ def restart():
         'score': 0,
         'cleared_total': 0,
         'level': 1,
-        'level_timer': 0,
-        'lvl_up_duration': 1500,
         'allscores': load_screen(),
         'new_score': False,
         'initial_entries': False,
@@ -385,6 +393,7 @@ while running:
                 if state['level'] != past_level:
                     sound_fx = level_up_sfx.get(state['level'], level_up_sound)
                     sound_fx.play()
+                    add_pops(f"LEVEL {state['level']}!", (255, 215, 0), 20)
 
                     level_music(state['level'])
 
@@ -448,6 +457,16 @@ while running:
             if val:
                 pygame.draw.rect(screen, state['next'].color, (SCREEN_Length + 20 + col_idx*20, 50 + row_idx*20, 20, 20))
                 pygame.draw.rect(screen, Background, (SCREEN_Length + 20 + col_idx*20, 50 + row_idx*20, 20, 20), 1)
+
+    for p in pop_out[:]:
+        elapsed = pygame.time.get_ticks() - p[2]
+        if elapsed > 1200:
+            pop_out.remove(p)
+        else:
+            img = wow_font.render(p[0], True, p[1])
+            img.set_colors(255 - int(255 * (elapsed / 1200)))
+            rect = img.get_rect(center=(SCREEN_Length // 2, SCREEN_Width // 2 + p[3] - elapsed // 30))
+            screen.blit(img, rect)
 
     if state['game_over']:
         overlay = pygame.Surface((entire_length, SCREEN_Width), pygame.SRCALPHA)
