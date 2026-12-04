@@ -25,6 +25,11 @@ speed_creep = 5
 lock_delay = 600
 clear_animation_time = 250
 
+delay_autoshift = 160
+autorate_move = 45
+sdrop_autorate = 35
+rotate_autorate = 150
+
 sfx_block_place = pygame.mixer.Sound('music_n_sounds/03_ROM_008E16_Voice_1.wav')
 sfx_lineclear = pygame.mixer.Sound('music_n_sounds/Group_Code_750A_123.wav')
 sfx_tetris = pygame.mixer.Sound('music_n_sounds/18_ROM_00913A_Voice_1.wav')
@@ -196,7 +201,18 @@ def clear_line(grid):
     return new_grid, clear_s
 
 def tallied_score(lines):
-    return [0, 100, 300, 500, 800][lines] if 0 <= lines <= 4 else 0
+    reg_points = [0, 100, 300, 500, 1200][lines] if 0 <= lines <= 4 else 0
+    point_multiplier = reg_points * level
+
+    if state is not None and lines > 0:
+        if lines == 4:
+            if state.get('continuous_tetris', False):
+                points = int(point_multiplier * 1.5)
+            state['continuous_tetris'] = True
+        else:
+            state['continuous_tetris'] = False
+
+    return points
 
 def new_piece():
     shape = random.choice(shapes)
@@ -251,8 +267,9 @@ def restart():
         'allscores': load_screen(),
         'new_score': False,
         'initial_entries': False,
-        'initials': "", 
-        'game_over': False,
+        'initials': "",
+        'continuous_tetris': False,
+        'game_over': False
     }
 
 
