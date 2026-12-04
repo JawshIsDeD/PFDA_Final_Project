@@ -48,11 +48,18 @@ shapes = [
     [[1,1,0],[0,1,1]],
 ]
 
+music_paused = False
+muted_music = False
+music_set_volume = 0.2
+
 level_tracks = {
     1: 'music_n_sounds/lvl_1_tetotris.wav',
     3: 'music_n_sounds/lvl_2_tetotris.wav',
     5: 'music_n_sounds/lvl_3_tetotris.wav'
 }
+
+pause_menu_song = "music_n_sounds/PauseTheme_Breakfast.mp3"
+active_track = level_tracks[1]
 
 level_up_sound = pygame.mixer.Sound('music_n_sounds/lvl_up.wav')
 
@@ -63,12 +70,18 @@ level_up_sfx = {
 
 HIGHSCORE_FILE = "highscores.json"
 
+def play_track(track_path):
+        pygame.mixer.music.load(track_path)
+        pygame.mixer.music.set_volume(0.0 if muted_music else music_set_volume)
+        pygame.mixer.music.play(-1)
+
 def level_music(level):
+    global music_track
     if level in level_tracks:
         music_track = level_tracks[level]
-        pygame.mixer.music.load(music_track)
-        pygame.mixer.music.set_volume(0.2)
-        pygame.mixer.music.play(-1)
+        if not paused:
+            play_track(music_track)
+
 
 def load_screen():
     default = [{"name": "---", "score": 0} for _ in range(3)]
@@ -267,10 +280,18 @@ while running:
             if event.key == pygame.K_LSHIFT:
                 if not state['game_over']:
                     paused = not paused
+                    if paused:
+                        play_track(pause_menu_song)
+                    else:
+                        play_track(music_track)
 
             if event.key == pygame.K_RSHIFT:
                 if not state['game_over']:
                     paused = not paused
+                    if paused:
+                        play_track(pause_menu_song)
+                    else:
+                        play_track(music_track)
 
             elif state['game_over']:
                 if event.key == pygame.K_ESCAPE:
