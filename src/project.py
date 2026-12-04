@@ -59,11 +59,11 @@ music_set_volume = 0.2
 
 level_tracks = {
     1: 'music_n_sounds/lvl_1_modern_day.mp3',
-    3: 'music_n_sounds/lvl_2_firewall.wav',
-    5: 'music_n_sounds/lvl_3_QQ.wav',
-    7: 'music_n_sounds/lvl_4_try_harder.wav',
-    8: 'music_n_sounds/lvl_5_endless.wav',
-    10: 'music_n_sounds/lvl_6_tetotris.wav'
+    2: 'music_n_sounds/lvl_2_firewall.wav',
+    3: 'music_n_sounds/lvl_3_QQ.wav',
+    4: 'music_n_sounds/lvl_4_try_harder.wav',
+    5: 'music_n_sounds/lvl_5_endless.wav',
+    7: 'music_n_sounds/lvl_6_tetotris.wav'
 }
 
 pause_menu_song = "music_n_sounds/PauseTheme_Breakfast.mp3"
