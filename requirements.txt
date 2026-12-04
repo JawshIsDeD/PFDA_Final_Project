@@ -1,2 +1,3 @@
 pygame
+(be sure you use pip install pygame-ce, as for some reason that is the only way my project works properly)
 pillow
