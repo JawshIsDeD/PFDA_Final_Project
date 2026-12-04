@@ -59,10 +59,10 @@ music_set_volume = 0.2
 
 level_tracks = {
     1: 'music_n_sounds/lvl_1_modern_day.mp3',
-    3: 'music_n_sounds/lvl_2_firewall.wav',
-    5: 'music_n_sounds/lvl_3_QQ.wav',
-    7: 'music_n_sounds/lvl_4_try_harder.wav',
-    9: 'music_n_sounds/lvl_5_endless.wav',
+    2: 'music_n_sounds/lvl_2_firewall.wav',
+    4: 'music_n_sounds/lvl_3_QQ.wav',
+    6: 'music_n_sounds/lvl_4_try_harder.wav',
+    8: 'music_n_sounds/lvl_5_endless.wav',
     10: 'music_n_sounds/lvl_6_tetotris.wav'
 }
 
@@ -464,7 +464,7 @@ while running:
             pop_out.remove(p)
         else:
             img = wow_font.render(p[0], True, p[1])
-            img.set_colors(255 - int(255 * (elapsed / 1200)))
+            img.set_alpha(255 - int(255 * (elapsed / 1200)))
             rect = img.get_rect(center=(SCREEN_Length // 2, SCREEN_Width // 2 + p[3] - elapsed // 30))
             screen.blit(img, rect)
 
