@@ -19,8 +19,8 @@ pygame.display.set_caption("Tetris")
 clock = pygame.time.Clock()
 FPS = 60
 
-min_fallspeed = 600
-max_fallspeed = 400
+min_fallspeed = 150
+max_fallspeed = 1000
 speed_creep = 5
 lock_delay = 600
 clear_animation_time = 250
@@ -373,9 +373,9 @@ while running:
 
         if state['clearing_rows']:
             if current_time - state['clear_timer'] >= clear_animation_time:
-                state['grid'], lines = clear_line(state['grid'])
-                state['score'] += tallied_score(cleared_total, state['level'], state)
-                state['cleared_total'] += lines
+                state['grid'], cleared = clear_line(state['grid'])
+                state['score'] += tallied_score(cleared, state['level'], state)
+                state['cleared_total'] += cleared
 
                 past_level = state['level']
 
@@ -386,7 +386,7 @@ while running:
 
                     level_music(state['level'])
 
-                state['fall_speed'] = max(min_fallspeed, max_fallspeed - (state['level'] - 1) * speed_creep)
+                state['fall_speed'] = max(150, 1000 - (state['level'] - 1) * 120)
                 state['clearing_rows'] = []
                 state['clear_timer'] = None
                 finish_spawn(state)
