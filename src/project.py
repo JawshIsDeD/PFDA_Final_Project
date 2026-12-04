@@ -201,18 +201,26 @@ def clear_line(grid):
     return new_grid, clear_s
 
 def tallied_score(lines, level=1, state=None):
-    reg_points = [0, 100, 300, 500, 1200][lines] if 0 <= lines <= 4 else 0
+    reg_points = [0, 150, 500, 750, 1500][lines] if 0 <= lines <= 4 else 0
     point_multiplier = reg_points * level
 
-    if state is not None and lines > 0:
-        if lines == 4:
-            if state.get('continuous_tetris', False):
-                points = int(point_multiplier * 1.5)
-            state['continuous_tetris'] = True
-        else:
-            state['continuous_tetris'] = False
+    if state is not None:
+        if lines > 0:
+            combo = state.get('combo', -1) + 1
+            state['combo'] = combo
+            if combo > 0:
+                reg_points +=50 * combo * level
 
-    return points
+            if lines == 4:
+                if state.get('continuous_tetris', False):
+                    point_multiplier = int(point_multiplier * 1.5)
+                state['continuous_tetris'] = True
+            else:
+                state['continuous_tetris'] = False
+        else:
+            state['combo'] = -1
+
+    return point_multiplier
 
 def new_piece():
     shape = random.choice(shapes)
