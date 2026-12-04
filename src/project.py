@@ -273,6 +273,8 @@ def restart():
         'score': 0,
         'cleared_total': 0,
         'level': 1,
+        'level_timer': 0,
+        'lvl_up_duration': 1500,
         'allscores': load_screen(),
         'new_score': False,
         'initial_entries': False,
