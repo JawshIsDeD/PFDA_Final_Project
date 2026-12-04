@@ -244,7 +244,7 @@ def finish_spawn(state):
 def spawn_lock(state):
     lock_tetris_piece(state['current'], state['grid'])
     sfx_block_place.play()
-    state['score'] += 10
+    state['score'] += 15 * state['level']
 
     full_rows = get_full_rows(state['grid'])
 
@@ -256,6 +256,7 @@ def spawn_lock(state):
         state ['clearing_rows'] = full_rows
         state ['clear_timer'] =pygame.time.get_ticks()
     else:
+        state['combo'] =-1
         finish_spawn(state)
     
 def restart():
@@ -277,6 +278,7 @@ def restart():
         'initial_entries': False,
         'initials': "",
         'continuous_tetris': False,
+        'combo': -1,
         'game_over': False
     }
 
@@ -353,6 +355,9 @@ while running:
                 elif event.key == pygame.K_DOWN:
                     state['current'].y += 1
                     if check_collision(state['current'], state['grid']): state['current'].y -= 1
+                    else:
+                        state['last_fall'] = pygame.time.get_ticks()
+                        state['score'] += 1
                 elif event.key == pygame.K_UP:
                     wall_kick(state['current'], state['grid'])
                 elif event.key == pygame.K_SPACE:
