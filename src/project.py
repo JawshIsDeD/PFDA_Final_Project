@@ -91,7 +91,6 @@ def level_music(level):
         if not paused:
             play_track(music_track)
 
-
 def load_screen():
     default = [{"name": "---", "score": 0} for _ in range(3)]
     if os.path.exists(HIGHSCORE_FILE):
@@ -243,13 +242,11 @@ def finish_spawn(state):
             state['new_score'] = True
             state['initial_entries'] = True
 
-
 wow_font = pygame.font.SysFont("arial", 28, bold=True)
 pop_out = []
 
 def add_pops(label, color, y_offset=0):
     pop_out.append([label, color, pygame.time.get_ticks(), y_offset])
-
 
 def spawn_lock(state):
     lock_tetris_piece(state['current'], state['grid'])
@@ -293,7 +290,6 @@ def restart():
         'combo': -1,
         'game_over': False
     }
-
 
 current = Tetrimino(3, 0, random.choice(shapes), random.choice(colors))
 grid = create_grid()
