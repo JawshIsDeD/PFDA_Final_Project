@@ -28,7 +28,6 @@ clear_animation_time = 250
 sfx_block_place = pygame.mixer.Sound('music_n_sounds/03_ROM_008E16_Voice_1.wav')
 sfx_lineclear = pygame.mixer.Sound('music_n_sounds/Group_Code_750A_123.wav')
 sfx_tetris = pygame.mixer.Sound('music_n_sounds/18_ROM_00913A_Voice_1.wav')
-sfx_level_up = pygame
 
 sfx_block_place.set_volume(.4)
 sfx_lineclear.set_volume(.4)
@@ -52,7 +51,14 @@ shapes = [
 level_tracks = {
     1: 'music_n_sounds/lvl_1_tetotris.wav',
     3: 'music_n_sounds/lvl_2_tetotris.wav',
-    5: 'music_n_sounds/lvl_3_tetotris.wav',
+    5: 'music_n_sounds/lvl_3_tetotris.wav'
+}
+
+level_up_sound = pygame.mixer.Sound('music_n_sounds/lvl_up.wav')
+
+level_up_sfx = {
+    3: pygame.mixer.Sound('music_n_sounds/21_ROM_0091F6_Voice_1.wav'),
+    5: pygame.mixer.Sound('music_n_sounds/22_ROM_009234_Voice_1.wav')
 }
 
 HIGHSCORE_FILE = "highscores.json"
@@ -321,6 +327,9 @@ while running:
 
                 state['level'] = state['cleared_total'] // 10 + 1
                 if state['level'] != past_level:
+                    sound_fx = level_up_sfx.get(state['level'], level_up_sound)
+                    sound_fx.play()
+
                     level_music(state['level'])
 
                 state['fall_speed'] = max(min_fallspeed, max_fallspeed - (state['level'] - 1) * speed_creep)
