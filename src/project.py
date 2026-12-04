@@ -361,7 +361,7 @@ while running:
         if state['clearing_rows']:
             if current_time - state['clear_timer'] >= clear_animation_time:
                 state['grid'], lines = clear_line(state['grid'])
-                state['score'] += tallied_score(lines)
+                state['score'] += tallied_score(cleared_total, state['level'], state)
                 state['cleared_total'] += lines
 
                 past_level = state['level']
