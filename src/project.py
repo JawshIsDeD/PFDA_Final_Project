@@ -238,6 +238,7 @@ def finish_spawn(state):
 
     if check_collision(state['current'], state['grid']):
         state['game_over'] = True
+        play_track(game_over)
         if state['score'] > 0 and state['score'] > state['allscores'][-1]['score']:
             state['new_score'] = True
             state['initial_entries'] = True
@@ -348,10 +349,13 @@ while running:
                 else:
                     if event.key == pygame.K_r:
                         state = restart()
+                        play_track(music_track)
 
             elif paused:
                 if event.key == pygame.K_r:
+                    paused = False
                     state = restart()
+                    play_track(music_track)
                 elif event.key == pygame.K_ESCAPE:
                     running = False
                     
