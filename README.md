@@ -1,7 +1,7 @@
 # TETRIS
 
 ## Demo
-Demo Video:
+Demo Video: https://youtu.be/uzuVCJqtZgo
 
 ## GitHub Repository
 GitHub Repo: https://github.com/JawshIsDeD/PFDA_Final_Project.git
